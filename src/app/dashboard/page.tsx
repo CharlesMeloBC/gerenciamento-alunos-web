@@ -7,6 +7,7 @@ import {
   clearToken,
   getToken,
   type Aluno,
+  type ApiErro,
   type Tarefa,
 } from "@/lib/api";
 
@@ -19,6 +20,18 @@ export default function DashboardPage() {
   const [selecionado, setSelecionado] = useState<Aluno | null>(null);
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [carregandoTarefas, setCarregandoTarefas] = useState(false);
+
+  // Formulário de novo aluno.
+  const [mostrarFormAluno, setMostrarFormAluno] = useState(false);
+  const [novoAluno, setNovoAluno] = useState({ nome: "", email: "", matricula: "" });
+  const [salvandoAluno, setSalvandoAluno] = useState(false);
+  const [erroAluno, setErroAluno] = useState<string | null>(null);
+
+  // Formulário de nova tarefa.
+  const [mostrarFormTarefa, setMostrarFormTarefa] = useState(false);
+  const [novaTarefa, setNovaTarefa] = useState({ titulo: "", descricao: "", prazo: "" });
+  const [salvandoTarefa, setSalvandoTarefa] = useState(false);
+  const [erroTarefa, setErroTarefa] = useState<string | null>(null);
 
   const sair = useCallback(() => {
     clearToken();
@@ -65,17 +78,23 @@ export default function DashboardPage() {
   }, [router, tratarAlunos]);
 
   function atualizar() {
-    setCarregandoAlunos(true);
+    carregarSilencioso();
+  }
+
+  // Recarrega a lista sem alternar o estado de "carregando".
+  function carregarSilencioso() {
     api<Aluno[]>("/alunos", { auth: true })
       .then(({ status, data }) => tratarAlunos(status, data))
-      .catch(() => setErro("Falha de conexão com o servidor. Tente novamente."))
-      .finally(() => setCarregandoAlunos(false));
+      .catch(() => setErro("Falha de conexão com o servidor. Tente novamente."));
   }
 
   async function abrirAluno(aluno: Aluno) {
     setSelecionado(aluno);
     setTarefas([]);
     setCarregandoTarefas(true);
+    setMostrarFormTarefa(false);
+    setNovaTarefa({ titulo: "", descricao: "", prazo: "" });
+    setErroTarefa(null);
     try {
       const { status, data } = await api<{ aluno: Aluno; tarefas: Tarefa[] }>(
         `/alunos/${aluno.id}/tarefas`,
@@ -86,6 +105,71 @@ export default function DashboardPage() {
       }
     } finally {
       setCarregandoTarefas(false);
+    }
+  }
+
+  async function criarAluno(e: React.FormEvent) {
+    e.preventDefault();
+    setSalvandoAluno(true);
+    setErroAluno(null);
+    try {
+      const { status, data } = await api<Aluno & ApiErro>("/alunos", {
+        method: "POST",
+        auth: true,
+        body: {
+          nome: novoAluno.nome.trim(),
+          email: novoAluno.email.trim(),
+          matricula: novoAluno.matricula.trim(),
+        },
+      });
+
+      if (status === 201) {
+        setNovoAluno({ nome: "", email: "", matricula: "" });
+        setMostrarFormAluno(false);
+        carregarSilencioso();
+        setSelecionado(data);
+        setTarefas([]);
+        return;
+      }
+
+      setErroAluno(data.erro ?? "Não foi possível cadastrar o aluno.");
+    } catch {
+      setErroAluno("Falha de conexão com o servidor. Tente novamente.");
+    } finally {
+      setSalvandoAluno(false);
+    }
+  }
+
+  async function criarTarefa(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selecionado) return;
+    setSalvandoTarefa(true);
+    setErroTarefa(null);
+    try {
+      const { status, data } = await api<Tarefa & ApiErro>("/tarefas", {
+        method: "POST",
+        auth: true,
+        body: {
+          titulo: novaTarefa.titulo.trim(),
+          descricao: novaTarefa.descricao.trim() || undefined,
+          prazo: novaTarefa.prazo || undefined,
+          alunoId: selecionado.id,
+        },
+      });
+
+      if (status === 201) {
+        setNovaTarefa({ titulo: "", descricao: "", prazo: "" });
+        setMostrarFormTarefa(false);
+        await abrirAluno(selecionado);
+        carregarSilencioso();
+        return;
+      }
+
+      setErroTarefa(data.erro ?? "Não foi possível criar a tarefa.");
+    } catch {
+      setErroTarefa("Falha de conexão com o servidor. Tente novamente.");
+    } finally {
+      setSalvandoTarefa(false);
     }
   }
 
@@ -118,10 +202,63 @@ export default function DashboardPage() {
 
       <main className="grid flex-1 gap-6 p-6 lg:grid-cols-[minmax(280px,380px)_1fr]">
         {/* Lista de alunos */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-            Alunos
-          </h2>
+        <section className="h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+              Alunos
+            </h2>
+            <button
+              onClick={() => {
+                setMostrarFormAluno((v) => !v);
+                setErroAluno(null);
+              }}
+              className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+            >
+              {mostrarFormAluno ? "Cancelar" : "+ Novo aluno"}
+            </button>
+          </div>
+
+          {mostrarFormAluno && (
+            <form
+              onSubmit={criarAluno}
+              className="mb-4 space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3"
+            >
+              {erroAluno && (
+                <p className="rounded-lg bg-red-100 px-2 py-1 text-xs text-red-700">
+                  {erroAluno}
+                </p>
+              )}
+              <input
+                value={novoAluno.nome}
+                onChange={(e) => setNovoAluno({ ...novoAluno, nome: e.target.value })}
+                placeholder="Nome"
+                required
+                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+              />
+              <input
+                type="email"
+                value={novoAluno.email}
+                onChange={(e) => setNovoAluno({ ...novoAluno, email: e.target.value })}
+                placeholder="Email"
+                required
+                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+              />
+              <input
+                value={novoAluno.matricula}
+                onChange={(e) => setNovoAluno({ ...novoAluno, matricula: e.target.value })}
+                placeholder="Matrícula"
+                required
+                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+              />
+              <button
+                type="submit"
+                disabled={salvandoAluno}
+                className="w-full rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
+              >
+                {salvandoAluno ? "Salvando..." : "Salvar aluno"}
+              </button>
+            </form>
+          )}
 
           {carregandoAlunos && (
             <div className="py-6 text-center text-sm text-slate-400">
@@ -136,9 +273,9 @@ export default function DashboardPage() {
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erro}</p>
           )}
 
-          {!carregandoAlunos && !erro && alunos.length === 0 && (
+          {!carregandoAlunos && !erro && alunos.length === 0 && !mostrarFormAluno && (
             <p className="py-6 text-center text-sm text-slate-400">
-              Nenhum aluno cadastrado ainda.
+              Nenhum aluno cadastrado ainda. Use &ldquo;+ Novo aluno&rdquo;.
             </p>
           )}
 
@@ -172,7 +309,7 @@ export default function DashboardPage() {
         </section>
 
         {/* Tarefas do aluno selecionado */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           {!selecionado && (
             <div className="flex h-full min-h-[240px] flex-col items-center justify-center text-center">
               <p className="text-sm font-medium text-slate-500">Selecione um aluno</p>
@@ -184,12 +321,64 @@ export default function DashboardPage() {
 
           {selecionado && (
             <>
-              <div className="mb-5 border-b border-slate-100 pb-4">
-                <h2 className="text-lg font-bold text-slate-900">{selecionado.nome}</h2>
-                <p className="text-sm text-slate-500">
-                  {selecionado.email} · matrícula {selecionado.matricula}
-                </p>
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">{selecionado.nome}</h2>
+                  <p className="text-sm text-slate-500">
+                    {selecionado.email} · matrícula {selecionado.matricula}
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setMostrarFormTarefa((v) => !v);
+                    setErroTarefa(null);
+                  }}
+                  className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+                >
+                  {mostrarFormTarefa ? "Cancelar" : "+ Nova tarefa"}
+                </button>
               </div>
+
+              {mostrarFormTarefa && (
+                <form
+                  onSubmit={criarTarefa}
+                  className="mb-5 space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3"
+                >
+                  {erroTarefa && (
+                    <p className="rounded-lg bg-red-100 px-2 py-1 text-xs text-red-700">
+                      {erroTarefa}
+                    </p>
+                  )}
+                  <input
+                    value={novaTarefa.titulo}
+                    onChange={(e) => setNovaTarefa({ ...novaTarefa, titulo: e.target.value })}
+                    placeholder="Título da tarefa"
+                    required
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+                  />
+                  <input
+                    value={novaTarefa.descricao}
+                    onChange={(e) =>
+                      setNovaTarefa({ ...novaTarefa, descricao: e.target.value })
+                    }
+                    placeholder="Descrição (opcional)"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+                  />
+                  <input
+                    type="date"
+                    value={novaTarefa.prazo}
+                    onChange={(e) => setNovaTarefa({ ...novaTarefa, prazo: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={salvandoTarefa}
+                    className="w-full rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
+                  >
+                    {salvandoTarefa ? "Salvando..." : "Salvar tarefa"}
+                  </button>
+                </form>
+              )}
 
               {carregandoTarefas && (
                 <p className="py-6 text-center text-sm text-slate-400">
@@ -197,9 +386,9 @@ export default function DashboardPage() {
                 </p>
               )}
 
-              {!carregandoTarefas && tarefas.length === 0 && (
+              {!carregandoTarefas && tarefas.length === 0 && !mostrarFormTarefa && (
                 <p className="py-6 text-center text-sm text-slate-400">
-                  Este aluno não possui tarefas.
+                  Este aluno não possui tarefas. Use &ldquo;+ Nova tarefa&rdquo;.
                 </p>
               )}
 
