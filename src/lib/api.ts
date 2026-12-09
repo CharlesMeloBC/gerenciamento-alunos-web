@@ -4,6 +4,8 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ??
   "https://gerenciamento-alunos-9ejd.onrender.com";
 
+export type Papel = "PROFESSOR" | "ALUNO";
+
 export interface Professor {
   id: string;
   nome: string;
@@ -21,7 +23,9 @@ export interface Aluno {
   _count?: { tarefas: number };
 }
 
-export type StatusTarefa = "EM_PROGRESSO" | "COMPLETA";
+export type StatusTarefa = "DEFINIDA" | "EM_PROGRESSO" | "COMPLETA";
+
+export type Dificuldade = "FACIL" | "MEDIA" | "DIFICIL";
 
 export interface Tarefa {
   id: string;
@@ -29,6 +33,9 @@ export interface Tarefa {
   descricao?: string | null;
   prazo?: string | null;
   status: StatusTarefa;
+  progresso: number;
+  dificuldade?: Dificuldade | null;
+  duvida?: string | null;
   alunoId: string;
   criadoEm: string;
 }
@@ -38,19 +45,29 @@ export interface ApiErro {
   detalhes?: unknown;
 }
 
+// --- Sessão (token + papel) ---------------------------------------------
+
 const TOKEN_KEY = "ga_token";
+const PAPEL_KEY = "ga_papel";
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(TOKEN_KEY);
 }
 
-export function setToken(token: string): void {
+export function getPapel(): Papel | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(PAPEL_KEY) as Papel | null;
+}
+
+export function salvarSessao(token: string, papel: Papel): void {
   window.localStorage.setItem(TOKEN_KEY, token);
+  window.localStorage.setItem(PAPEL_KEY, papel);
 }
 
 export function clearToken(): void {
   window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(PAPEL_KEY);
 }
 
 interface ApiOptions {

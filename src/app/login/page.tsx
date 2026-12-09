@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, setToken, type ApiErro, type Professor } from "@/lib/api";
+import { api, salvarSessao, type ApiErro, type Papel, type Professor } from "@/lib/api";
 
 type Modo = "login" | "cadastro";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [papel, setPapel] = useState<Papel>("PROFESSOR");
   const [modo, setModo] = useState<Modo>("login");
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -18,6 +19,13 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [disciplina, setDisciplina] = useState("");
+
+  function trocarPapel(novo: Papel) {
+    setPapel(novo);
+    setModo("login");
+    setErro(null);
+    setAviso(null);
+  }
 
   function trocarModo(novo: Modo) {
     setModo(novo);
@@ -31,13 +39,27 @@ export default function LoginPage() {
     setCarregando(true);
 
     try {
+      if (papel === "ALUNO") {
+        const { status, data } = await api<{ token: string } & ApiErro>("/login/aluno", {
+          method: "POST",
+          body: { email: email.trim(), senha },
+        });
+        if (status === 200 && data.token) {
+          salvarSessao(data.token, "ALUNO");
+          router.push("/aluno");
+          return;
+        }
+        setErro(data.erro ?? "Não foi possível entrar. Verifique os dados.");
+        return;
+      }
+
       const { status, data } = await api<{ token: string; professor: Professor } & ApiErro>(
         "/login",
-        { method: "POST", body: { email, senha } },
+        { method: "POST", body: { email: email.trim(), senha } },
       );
 
       if (status === 200 && data.token) {
-        setToken(data.token);
+        salvarSessao(data.token, "PROFESSOR");
         router.push("/dashboard");
         return;
       }
@@ -88,36 +110,64 @@ export default function LoginPage() {
         <div className="mb-6 text-center">
           <h1 className="text-2xl font-bold text-slate-900">Gerenciamento de Alunos</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Acesse o painel para gerenciar alunos e tarefas
+            Entre como professor para gerenciar, ou como aluno para ver suas tarefas
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          {/* Alternância entre entrar e cadastrar */}
-          <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+          {/* Seleção de perfil */}
+          <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
             <button
               type="button"
-              onClick={() => trocarModo("login")}
+              onClick={() => trocarPapel("PROFESSOR")}
               className={`rounded-md px-3 py-2 text-sm font-medium transition ${
-                modo === "login"
+                papel === "PROFESSOR"
                   ? "bg-white text-sky-600 shadow-sm"
                   : "text-slate-500 hover:text-slate-700"
               }`}
             >
-              Entrar
+              Sou professor
             </button>
             <button
               type="button"
-              onClick={() => trocarModo("cadastro")}
+              onClick={() => trocarPapel("ALUNO")}
               className={`rounded-md px-3 py-2 text-sm font-medium transition ${
-                modo === "cadastro"
+                papel === "ALUNO"
                   ? "bg-white text-sky-600 shadow-sm"
                   : "text-slate-500 hover:text-slate-700"
               }`}
             >
-              Criar conta
+              Sou aluno
             </button>
           </div>
+
+          {/* Alternância entre entrar e cadastrar (apenas professor) */}
+          {papel === "PROFESSOR" && (
+            <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => trocarModo("login")}
+                className={`rounded-md px-3 py-2 text-sm font-medium transition ${
+                  modo === "login"
+                    ? "bg-white text-sky-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                Entrar
+              </button>
+              <button
+                type="button"
+                onClick={() => trocarModo("cadastro")}
+                className={`rounded-md px-3 py-2 text-sm font-medium transition ${
+                  modo === "cadastro"
+                    ? "bg-white text-sky-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                Criar conta
+              </button>
+            </div>
+          )}
 
           {aviso && (
             <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
@@ -146,7 +196,7 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={setEmail}
-              placeholder="maria@escola.com"
+              placeholder={papel === "ALUNO" ? "seu.email@escola.com" : "maria@escola.com"}
               required
             />
 
@@ -176,15 +226,17 @@ export default function LoginPage() {
               {carregando
                 ? "Aguarde..."
                 : modo === "login"
-                  ? "Entrar"
+                  ? `Entrar como ${papel === "ALUNO" ? "aluno" : "professor"}`
                   : "Cadastrar professor"}
             </button>
           </form>
 
           <p className="mt-4 text-center text-xs text-slate-400">
-            {modo === "login"
-              ? "Ainda não tem conta? Use a aba Criar conta."
-              : "Já tem conta? Use a aba Entrar."}
+            {papel === "ALUNO"
+              ? "O acesso do aluno é criado pelo professor (email e senha)."
+              : modo === "login"
+                ? "Ainda não tem conta? Use a aba Criar conta."
+                : "Já tem conta? Use a aba Entrar."}
           </p>
         </div>
       </div>

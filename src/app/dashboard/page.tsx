@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import {
   api,
   clearToken,
+  getPapel,
   getToken,
   type Aluno,
   type ApiErro,
+  type Dificuldade,
   type StatusTarefa,
   type Tarefa,
 } from "@/lib/api";
@@ -26,7 +28,12 @@ export default function DashboardPage() {
 
   // Formulário de novo aluno.
   const [mostrarFormAluno, setMostrarFormAluno] = useState(false);
-  const [novoAluno, setNovoAluno] = useState({ nome: "", email: "", matricula: "" });
+  const [novoAluno, setNovoAluno] = useState({
+    nome: "",
+    email: "",
+    senha: "",
+    matricula: "",
+  });
   const [salvandoAluno, setSalvandoAluno] = useState(false);
   const [erroAluno, setErroAluno] = useState<string | null>(null);
 
@@ -60,7 +67,7 @@ export default function DashboardPage() {
   // Busca alunos ao entrar no painel. Os setState ficam em callbacks
   // assíncronos para não disparar renders em cascata dentro do efeito.
   useEffect(() => {
-    if (!getToken()) {
+    if (!getToken() || getPapel() !== "PROFESSOR") {
       router.replace("/login");
       return;
     }
@@ -123,12 +130,13 @@ export default function DashboardPage() {
         body: {
           nome: novoAluno.nome.trim(),
           email: novoAluno.email.trim(),
+          senha: novoAluno.senha,
           matricula: novoAluno.matricula.trim(),
         },
       });
 
       if (status === 201) {
-        setNovoAluno({ nome: "", email: "", matricula: "" });
+        setNovoAluno({ nome: "", email: "", senha: "", matricula: "" });
         setMostrarFormAluno(false);
         carregarSilencioso();
         setSelecionado(data);
@@ -273,6 +281,18 @@ export default function DashboardPage() {
                 required
                 className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
               />
+              <input
+                type="password"
+                value={novoAluno.senha}
+                onChange={(e) => setNovoAluno({ ...novoAluno, senha: e.target.value })}
+                placeholder="Senha de acesso do aluno (mín. 6)"
+                required
+                minLength={6}
+                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+              />
+              <p className="text-xs text-slate-500">
+                O aluno usará o email e esta senha para entrar no portal.
+              </p>
               <button
                 type="submit"
                 disabled={salvandoAluno}
@@ -468,16 +488,23 @@ export default function DashboardPage() {
                         </span>
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           {tarefa.prazo && (
-                            <span className="whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
+                            <span className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
                               prazo {formatarData(tarefa.prazo)}
                             </span>
                           )}
+                          {tarefa.dificuldade && (
+                            <span
+                              className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${corDificuldade(
+                                tarefa.dificuldade,
+                              )}`}
+                            >
+                              {rotuloDificuldade(tarefa.dificuldade)}
+                            </span>
+                          )}
                           <span
-                            className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${
-                              completa
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-amber-100 text-amber-700"
-                            }`}
+                            className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${corStatus(
+                              tarefa.status,
+                            )}`}
                           >
                             {rotuloStatus(tarefa.status)}
                           </span>
@@ -486,7 +513,30 @@ export default function DashboardPage() {
                       {tarefa.descricao && (
                         <p className="mt-1 text-sm text-slate-600">{tarefa.descricao}</p>
                       )}
-                      <div className="mt-2 flex items-center justify-between gap-3">
+
+                      <div className="mt-3">
+                        <div className="mb-1 flex items-center justify-between text-xs">
+                          <span className="text-slate-500">Progresso do aluno</span>
+                          <span className="font-semibold text-slate-700">
+                            {tarefa.progresso}%
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className="h-full rounded-full bg-sky-500"
+                            style={{ width: `${tarefa.progresso}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {tarefa.duvida && (
+                        <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
+                          <p className="text-xs font-semibold text-sky-800">Dúvida do aluno</p>
+                          <p className="mt-0.5 text-sm text-sky-900">{tarefa.duvida}</p>
+                        </div>
+                      )}
+
+                      <div className="mt-3 flex items-center justify-between gap-3">
                         <p className="text-xs text-slate-400">
                           criada em {formatarData(tarefa.criadoEm)}
                         </p>
@@ -523,11 +573,32 @@ function formatarData(iso: string): string {
 }
 
 function rotuloStatus(status: StatusTarefa): string {
-  return status === "COMPLETA" ? "Concluída" : "Em progresso";
+  if (status === "COMPLETA") return "Concluída";
+  if (status === "EM_PROGRESSO") return "Em progresso";
+  return "Definida";
+}
+
+function corStatus(status: StatusTarefa): string {
+  if (status === "COMPLETA") return "bg-emerald-100 text-emerald-700";
+  if (status === "EM_PROGRESSO") return "bg-amber-100 text-amber-700";
+  return "bg-slate-100 text-slate-600";
+}
+
+function rotuloDificuldade(dificuldade: Dificuldade): string {
+  if (dificuldade === "DIFICIL") return "Difícil";
+  if (dificuldade === "MEDIA") return "Média";
+  return "Fácil";
+}
+
+function corDificuldade(dificuldade: Dificuldade): string {
+  if (dificuldade === "DIFICIL") return "bg-rose-100 text-rose-700";
+  if (dificuldade === "MEDIA") return "bg-amber-100 text-amber-700";
+  return "bg-emerald-100 text-emerald-700";
 }
 
 const FILTROS: { valor: "TODAS" | StatusTarefa; rotulo: string }[] = [
   { valor: "TODAS", rotulo: "Todas" },
+  { valor: "DEFINIDA", rotulo: "Definidas" },
   { valor: "EM_PROGRESSO", rotulo: "Em progresso" },
   { valor: "COMPLETA", rotulo: "Concluídas" },
 ];
