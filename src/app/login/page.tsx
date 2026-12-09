@@ -4,19 +4,33 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, salvarSessao, type ApiErro, type Papel, type Professor } from "@/lib/api";
 
+type Modo = "login" | "cadastro";
+
 export default function LoginPage() {
   const router = useRouter();
   const [papel, setPapel] = useState<Papel>("PROFESSOR");
+  const [modo, setModo] = useState<Modo>("login");
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
 
   // Campos do formulário.
+  const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [disciplina, setDisciplina] = useState("");
 
   function trocarPapel(novo: Papel) {
     setPapel(novo);
+    setModo("login");
     setErro(null);
+    setAviso(null);
+  }
+
+  function trocarModo(novo: Modo) {
+    setModo(novo);
+    setErro(null);
+    setAviso(null);
   }
 
   async function entrar(e: React.FormEvent) {
@@ -51,6 +65,38 @@ export default function LoginPage() {
       }
 
       setErro(data.erro ?? "Não foi possível entrar. Verifique os dados.");
+    } catch {
+      setErro("Falha de conexão com o servidor. Tente novamente.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function cadastrar(e: React.FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    setCarregando(true);
+
+    try {
+      const { status, data } = await api<Professor & ApiErro>("/professores", {
+        method: "POST",
+        body: {
+          nome: nome.trim(),
+          email: email.trim(),
+          senha,
+          disciplina: disciplina.trim() || undefined,
+        },
+      });
+
+      if (status === 201) {
+        setModo("login");
+        setSenha("");
+        setDisciplina("");
+        setAviso("Professor cadastrado com sucesso! Faça login para continuar.");
+        return;
+      }
+
+      setErro(data.erro ?? "Não foi possível cadastrar.");
     } catch {
       setErro("Falha de conexão com o servidor. Tente novamente.");
     } finally {
@@ -95,13 +141,28 @@ export default function LoginPage() {
             </button>
           </div>
 
+          {aviso && (
+            <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+              {aviso}
+            </div>
+          )}
           {erro && (
             <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {erro}
             </div>
           )}
 
-          <form onSubmit={entrar} className="space-y-4">
+          <form onSubmit={modo === "login" ? entrar : cadastrar} className="space-y-4">
+            {modo === "cadastro" && (
+              <Campo
+                label="Nome"
+                value={nome}
+                onChange={setNome}
+                placeholder="Maria Souza"
+                required
+              />
+            )}
+
             <Campo
               label="Email"
               type="email"
@@ -116,19 +177,46 @@ export default function LoginPage() {
               type="password"
               value={senha}
               onChange={setSenha}
-              placeholder="sua senha"
+              placeholder={modo === "cadastro" ? "mínimo 6 caracteres" : "sua senha"}
               required
             />
+
+            {modo === "cadastro" && (
+              <Campo
+                label="Disciplina (opcional)"
+                value={disciplina}
+                onChange={setDisciplina}
+                placeholder="Matemática"
+              />
+            )}
 
             <button
               type="submit"
               disabled={carregando}
               className="w-full rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {carregando
-                ? "Aguarde..."
-                : `Entrar como ${papel === "ALUNO" ? "aluno" : "professor"}`}
+              {carregando ? "Aguarde..." : modo === "login" ? "Entrar" : "Cadastrar"}
             </button>
+
+            {modo === "login" && papel === "PROFESSOR" && (
+              <button
+                type="button"
+                onClick={() => trocarModo("cadastro")}
+                className="w-full rounded-lg border border-sky-300 px-4 py-2.5 text-sm font-semibold text-sky-700 transition hover:bg-sky-50"
+              >
+                Criar conta
+              </button>
+            )}
+
+            {modo === "cadastro" && (
+              <button
+                type="button"
+                onClick={() => trocarModo("login")}
+                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                Voltar para entrar
+              </button>
+            )}
           </form>
 
           {papel === "ALUNO" && (
