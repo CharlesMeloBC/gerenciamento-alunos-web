@@ -8,6 +8,7 @@ import {
   getToken,
   type Aluno,
   type ApiErro,
+  type StatusTarefa,
   type Tarefa,
 } from "@/lib/api";
 
@@ -20,6 +21,7 @@ export default function DashboardPage() {
   const [selecionado, setSelecionado] = useState<Aluno | null>(null);
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [carregandoTarefas, setCarregandoTarefas] = useState(false);
+  const [salvandoStatusId, setSalvandoStatusId] = useState<string | null>(null);
 
   // Formulário de novo aluno.
   const [mostrarFormAluno, setMostrarFormAluno] = useState(false);
@@ -170,6 +172,22 @@ export default function DashboardPage() {
       setErroTarefa("Falha de conexão com o servidor. Tente novamente.");
     } finally {
       setSalvandoTarefa(false);
+    }
+  }
+
+  async function alterarStatus(tarefa: Tarefa, novoStatus: StatusTarefa) {
+    setSalvandoStatusId(tarefa.id);
+    try {
+      const { status, data } = await api<Tarefa & ApiErro>(`/tarefas/${tarefa.id}`, {
+        method: "PATCH",
+        auth: true,
+        body: { status: novoStatus },
+      });
+      if (status === 200) {
+        setTarefas((prev) => prev.map((t) => (t.id === tarefa.id ? data : t)));
+      }
+    } finally {
+      setSalvandoStatusId(null);
     }
   }
 
@@ -393,27 +411,65 @@ export default function DashboardPage() {
               )}
 
               <ul className="space-y-3">
-                {tarefas.map((tarefa) => (
-                  <li
-                    key={tarefa.id}
-                    className="rounded-xl border border-slate-200 px-4 py-3"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="font-medium text-slate-900">{tarefa.titulo}</span>
-                      {tarefa.prazo && (
-                        <span className="whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
-                          prazo {formatarData(tarefa.prazo)}
+                {tarefas.map((tarefa) => {
+                  const completa = tarefa.status === "COMPLETA";
+                  const salvando = salvandoStatusId === tarefa.id;
+                  return (
+                    <li
+                      key={tarefa.id}
+                      className={`rounded-xl border px-4 py-3 ${
+                        completa ? "border-emerald-200 bg-emerald-50/40" : "border-slate-200"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <span
+                          className={`font-medium ${
+                            completa ? "text-slate-500 line-through" : "text-slate-900"
+                          }`}
+                        >
+                          {tarefa.titulo}
                         </span>
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {tarefa.prazo && (
+                            <span className="whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
+                              prazo {formatarData(tarefa.prazo)}
+                            </span>
+                          )}
+                          <span
+                            className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${
+                              completa
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-amber-100 text-amber-700"
+                            }`}
+                          >
+                            {rotuloStatus(tarefa.status)}
+                          </span>
+                        </div>
+                      </div>
+                      {tarefa.descricao && (
+                        <p className="mt-1 text-sm text-slate-600">{tarefa.descricao}</p>
                       )}
-                    </div>
-                    {tarefa.descricao && (
-                      <p className="mt-1 text-sm text-slate-600">{tarefa.descricao}</p>
-                    )}
-                    <p className="mt-1 text-xs text-slate-400">
-                      criada em {formatarData(tarefa.criadoEm)}
-                    </p>
-                  </li>
-                ))}
+                      <div className="mt-2 flex items-center justify-between gap-3">
+                        <p className="text-xs text-slate-400">
+                          criada em {formatarData(tarefa.criadoEm)}
+                        </p>
+                        <button
+                          onClick={() =>
+                            alterarStatus(tarefa, completa ? "EM_PROGRESSO" : "COMPLETA")
+                          }
+                          disabled={salvando}
+                          className={`rounded-lg px-3 py-1 text-xs font-semibold transition disabled:opacity-60 ${
+                            completa
+                              ? "border border-slate-300 text-slate-600 hover:bg-slate-50"
+                              : "bg-emerald-600 text-white hover:bg-emerald-700"
+                          }`}
+                        >
+                          {salvando ? "Salvando..." : completa ? "Reabrir" : "Concluir"}
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </>
           )}
@@ -427,4 +483,8 @@ function formatarData(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("pt-BR");
+}
+
+function rotuloStatus(status: StatusTarefa): string {
+  return status === "COMPLETA" ? "Concluída" : "Em progresso";
 }

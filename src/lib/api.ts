@@ -21,11 +21,14 @@ export interface Aluno {
   _count?: { tarefas: number };
 }
 
+export type StatusTarefa = "EM_PROGRESSO" | "COMPLETA";
+
 export interface Tarefa {
   id: string;
   titulo: string;
   descricao?: string | null;
   prazo?: string | null;
+  status: StatusTarefa;
   alunoId: string;
   criadoEm: string;
 }
