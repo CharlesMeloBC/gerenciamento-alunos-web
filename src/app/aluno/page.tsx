@@ -85,16 +85,16 @@ export default function PortalAlunoPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
+      <header className="wood-panel flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-wood-50 shadow-sm">
         <div>
-          <h1 className="text-lg font-bold text-slate-900">Minhas Tarefas</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="font-serif text-lg font-bold text-wood-50">Minhas Tarefas</h1>
+          <p className="text-xs text-wood-200">
             {aluno ? `${aluno.nome} · mat. ${aluno.matricula}` : "Portal do aluno"}
           </p>
         </div>
         <button
           onClick={sair}
-          className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+          className="rounded-lg bg-brass-500 px-3 py-2 text-sm font-semibold text-wood-900 transition hover:bg-brass-400"
         >
           Sair
         </button>
@@ -102,7 +102,7 @@ export default function PortalAlunoPage() {
 
       <main className="flex-1 p-6">
         {carregando && (
-          <div className="py-10 text-center text-sm text-slate-400">
+          <div className="py-10 text-center text-sm text-wood-400">
             Carregando suas tarefas...
             <span className="mt-1 block text-xs">
               (a primeira requisição pode demorar — servidor gratuito)
@@ -111,13 +111,13 @@ export default function PortalAlunoPage() {
         )}
 
         {!carregando && erro && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erro}</p>
+          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{erro}</p>
         )}
 
         {!carregando && !erro && (
           <>
             <div className="mb-5 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-slate-500">Filtrar:</span>
+              <span className="text-xs font-medium text-wood-500">Filtrar:</span>
               {FILTROS.map((f) => {
                 const total =
                   f.valor === "TODAS"
@@ -129,8 +129,8 @@ export default function PortalAlunoPage() {
                     onClick={() => setFiltro(f.valor)}
                     className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                       filtro === f.valor
-                        ? "bg-sky-600 text-white"
-                        : "border border-slate-300 text-slate-600 hover:bg-slate-50"
+                        ? "bg-gradient-to-b from-wood-600 to-wood-800 text-wood-50"
+                        : "border border-wood-300 text-wood-600 hover:bg-wood-50"
                     }`}
                   >
                     {f.rotulo} ({total})
@@ -140,13 +140,13 @@ export default function PortalAlunoPage() {
             </div>
 
             {tarefas.length === 0 && (
-              <p className="rounded-2xl border border-slate-200 bg-white py-10 text-center text-sm text-slate-400">
+              <p className="parchment rounded-2xl border border-wood-200 py-10 text-center text-sm text-wood-400">
                 Você ainda não tem tarefas. Assim que o professor criar, elas aparecem aqui.
               </p>
             )}
 
             {tarefas.length > 0 && tarefasFiltradas.length === 0 && (
-              <p className="rounded-2xl border border-slate-200 bg-white py-10 text-center text-sm text-slate-400">
+              <p className="parchment rounded-2xl border border-wood-200 py-10 text-center text-sm text-wood-400">
                 Nenhuma tarefa com este status.
               </p>
             )}
@@ -215,15 +215,15 @@ function CartaoTarefa({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="parchment rounded-2xl border border-wood-200 p-5 shadow-sm">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-slate-900">{tarefa.titulo}</h2>
-          {tarefa.descricao && (
-            <p className="mt-1 text-sm text-slate-600">{tarefa.descricao}</p>
-          )}
+          <h2 className="font-serif text-base font-semibold text-wood-900">
+            {tarefa.titulo}
+          </h2>
+          {tarefa.descricao && <p className="mt-1 text-sm text-wood-600">{tarefa.descricao}</p>}
           {tarefa.prazo && (
-            <p className="mt-1 text-xs text-amber-700">
+            <p className="mt-1 text-xs font-medium text-brass-600">
               prazo: {formatarData(tarefa.prazo)}
             </p>
           )}
@@ -237,11 +237,11 @@ function CartaoTarefa({
 
       <div className="space-y-3">
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-500">Status</span>
+          <span className="mb-1 block text-xs font-medium text-wood-600">Status</span>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as StatusTarefa)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500"
+            className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-2 text-sm text-wood-900 outline-none transition focus:border-brass-500"
           >
             <option value="DEFINIDA">Definida</option>
             <option value="EM_PROGRESSO">Em progresso</option>
@@ -251,8 +251,8 @@ function CartaoTarefa({
 
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Conclusão</span>
-            <span className="text-xs font-semibold text-sky-700">{progresso}%</span>
+            <span className="text-xs font-medium text-wood-600">Conclusão</span>
+            <span className="text-xs font-semibold text-brass-600">{progresso}%</span>
           </div>
           <input
             type="range"
@@ -261,18 +261,18 @@ function CartaoTarefa({
             step={5}
             value={progresso}
             onChange={(e) => setProgresso(Number(e.target.value))}
-            className="w-full accent-sky-600"
+            className="w-full accent-brass-500"
           />
         </div>
 
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-500">
+          <span className="mb-1 block text-xs font-medium text-wood-600">
             Dificuldade (opcional)
           </span>
           <select
             value={dificuldade}
             onChange={(e) => setDificuldade(e.target.value as Dificuldade | "")}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500"
+            className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-2 text-sm text-wood-900 outline-none transition focus:border-brass-500"
           >
             <option value="">Não informada</option>
             <option value="FACIL">Fácil</option>
@@ -282,7 +282,7 @@ function CartaoTarefa({
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-500">
+          <span className="mb-1 block text-xs font-medium text-wood-600">
             Dúvida / pedido de explicação (opcional)
           </span>
           <textarea
@@ -290,7 +290,7 @@ function CartaoTarefa({
             onChange={(e) => setDuvida(e.target.value)}
             rows={3}
             placeholder="Ex.: não entendi a questão 3, pode explicar melhor?"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500"
+            className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-2 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
           />
         </label>
 
@@ -298,11 +298,11 @@ function CartaoTarefa({
           <button
             onClick={salvar}
             disabled={salvando}
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
+            className="rounded-lg bg-gradient-to-b from-wood-600 to-wood-800 px-4 py-2 text-sm font-semibold text-wood-50 transition hover:from-wood-500 hover:to-wood-700 disabled:opacity-60"
           >
             {salvando ? "Salvando..." : "Salvar"}
           </button>
-          {mensagem && <span className="text-xs text-slate-500">{mensagem}</span>}
+          {mensagem && <span className="text-xs text-wood-500">{mensagem}</span>}
         </div>
       </div>
     </section>
@@ -322,9 +322,9 @@ function rotuloStatus(status: StatusTarefa): string {
 }
 
 function corStatus(status: StatusTarefa): string {
-  if (status === "COMPLETA") return "bg-emerald-100 text-emerald-700";
-  if (status === "EM_PROGRESSO") return "bg-amber-100 text-amber-700";
-  return "bg-slate-100 text-slate-600";
+  if (status === "COMPLETA") return "bg-emerald-100 text-emerald-800";
+  if (status === "EM_PROGRESSO") return "bg-amber-100 text-amber-800";
+  return "bg-wood-100 text-wood-700";
 }
 
 const FILTROS: { valor: "TODAS" | StatusTarefa; rotulo: string }[] = [

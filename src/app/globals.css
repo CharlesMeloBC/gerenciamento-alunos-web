@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f5ecdc;
+  --foreground: #3a2413;
 }
 
 @theme inline {
@@ -10,10 +10,45 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-playfair);
+
+  /* Paleta madeira / verniz */
+  --color-wood-50: #faf4ea;
+  --color-wood-100: #f3e6d2;
+  --color-wood-200: #e6cda9;
+  --color-wood-300: #d4ad79;
+  --color-wood-400: #c08d52;
+  --color-wood-500: #a9713a;
+  --color-wood-600: #8b5628;
+  --color-wood-700: #6c3f1d;
+  --color-wood-800: #4a2a13;
+  --color-wood-900: #2e1a0b;
+
+  /* Latão / dourado do verniz */
+  --color-brass-300: #e6cd85;
+  --color-brass-400: #d6b34f;
+  --color-brass-500: #b8860b;
+  --color-brass-600: #96690a;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(1200px 520px at 50% -12%, rgba(184, 134, 11, 0.14), transparent 62%),
+    linear-gradient(180deg, #f8f1e4 0%, #efe3ce 55%, #ead9bf 100%);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Cabeçalhos com "verniz" amadeirado */
+.wood-panel {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 3px, rgba(0, 0, 0, 0.05) 3px 6px),
+    linear-gradient(180deg, #6c3f1d 0%, #4a2a13 100%);
+}
+
+/* Cartões claros com tom de pergaminho */
+.parchment {
+  background-image: linear-gradient(180deg, #fffdf8 0%, #faf3e6 100%);
 }

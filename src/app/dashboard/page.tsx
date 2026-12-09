@@ -206,25 +206,23 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
+      <header className="wood-panel flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-wood-50 shadow-sm">
         <div>
-          <h1 className="text-lg font-bold text-slate-900">Painel de Alunos</h1>
-          <p className="text-xs text-slate-500">
-            {carregandoAlunos
-              ? "Carregando..."
-              : `${alunos.length} aluno(s) cadastrado(s)`}
+          <h1 className="font-serif text-lg font-bold text-wood-50">Painel de Alunos</h1>
+          <p className="text-xs text-wood-200">
+            {carregandoAlunos ? "Carregando..." : `${alunos.length} aluno(s) cadastrado(s)`}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={atualizar}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+            className="rounded-lg border border-wood-300/50 px-3 py-2 text-sm font-medium text-wood-100 transition hover:bg-white/10"
           >
             Atualizar
           </button>
           <button
             onClick={sair}
-            className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+            className="rounded-lg bg-brass-500 px-3 py-2 text-sm font-semibold text-wood-900 transition hover:bg-brass-400"
           >
             Sair
           </button>
@@ -233,9 +231,9 @@ export default function DashboardPage() {
 
       <main className="grid flex-1 gap-6 p-6 lg:grid-cols-[minmax(280px,380px)_1fr]">
         {/* Lista de alunos */}
-        <section className="h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section className="parchment h-fit rounded-2xl border border-wood-200 p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-wood-500">
               Alunos
             </h2>
             <button
@@ -243,7 +241,7 @@ export default function DashboardPage() {
                 setMostrarFormAluno((v) => !v);
                 setErroAluno(null);
               }}
-              className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+              className="rounded-lg bg-gradient-to-b from-wood-600 to-wood-800 px-3 py-1.5 text-xs font-semibold text-wood-50 transition hover:from-wood-500 hover:to-wood-700"
             >
               {mostrarFormAluno ? "Cancelar" : "+ Novo aluno"}
             </button>
@@ -252,10 +250,10 @@ export default function DashboardPage() {
           {mostrarFormAluno && (
             <form
               onSubmit={criarAluno}
-              className="mb-4 space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3"
+              className="mb-4 space-y-2 rounded-xl border border-brass-300 bg-wood-50 p-3"
             >
               {erroAluno && (
-                <p className="rounded-lg bg-red-100 px-2 py-1 text-xs text-red-700">
+                <p className="rounded-lg bg-red-100 px-2 py-1 text-xs text-red-800">
                   {erroAluno}
                 </p>
               )}
@@ -264,7 +262,7 @@ export default function DashboardPage() {
                 onChange={(e) => setNovoAluno({ ...novoAluno, nome: e.target.value })}
                 placeholder="Nome"
                 required
-                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+                className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
               />
               <input
                 type="email"
@@ -272,14 +270,14 @@ export default function DashboardPage() {
                 onChange={(e) => setNovoAluno({ ...novoAluno, email: e.target.value })}
                 placeholder="Email"
                 required
-                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+                className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
               />
               <input
                 value={novoAluno.matricula}
                 onChange={(e) => setNovoAluno({ ...novoAluno, matricula: e.target.value })}
                 placeholder="Matrícula"
                 required
-                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+                className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
               />
               <input
                 type="password"
@@ -288,15 +286,15 @@ export default function DashboardPage() {
                 placeholder="Senha de acesso do aluno (mín. 6)"
                 required
                 minLength={6}
-                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+                className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
               />
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-wood-500">
                 O aluno usará o email e esta senha para entrar no portal.
               </p>
               <button
                 type="submit"
                 disabled={salvandoAluno}
-                className="w-full rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
+                className="w-full rounded-lg bg-gradient-to-b from-wood-600 to-wood-800 px-3 py-2 text-sm font-semibold text-wood-50 transition hover:from-wood-500 hover:to-wood-700 disabled:opacity-60"
               >
                 {salvandoAluno ? "Salvando..." : "Salvar aluno"}
               </button>
@@ -304,20 +302,20 @@ export default function DashboardPage() {
           )}
 
           {carregandoAlunos && (
-            <div className="py-6 text-center text-sm text-slate-400">
+            <div className="py-6 text-center text-sm text-wood-400">
               Carregando alunos...
-              <span className="mt-1 block text-xs text-slate-400">
+              <span className="mt-1 block text-xs text-wood-400">
                 (a primeira requisição pode demorar — servidor gratuito)
               </span>
             </div>
           )}
 
           {!carregandoAlunos && erro && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erro}</p>
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{erro}</p>
           )}
 
           {!carregandoAlunos && !erro && alunos.length === 0 && !mostrarFormAluno && (
-            <p className="py-6 text-center text-sm text-slate-400">
+            <p className="py-6 text-center text-sm text-wood-400">
               Nenhum aluno cadastrado ainda. Use &ldquo;+ Novo aluno&rdquo;.
             </p>
           )}
@@ -331,17 +329,17 @@ export default function DashboardPage() {
                     onClick={() => abrirAluno(aluno)}
                     className={`w-full rounded-xl border px-4 py-3 text-left transition ${
                       ativo
-                        ? "border-sky-500 bg-sky-50"
-                        : "border-slate-200 hover:border-sky-300 hover:bg-slate-50"
+                        ? "border-brass-500 bg-wood-50"
+                        : "border-wood-200 hover:border-brass-400 hover:bg-wood-50"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-slate-900">{aluno.nome}</span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                      <span className="font-medium text-wood-900">{aluno.nome}</span>
+                      <span className="rounded-full bg-wood-100 px-2 py-0.5 text-xs text-wood-600">
                         {aluno._count?.tarefas ?? 0} tarefa(s)
                       </span>
                     </div>
-                    <span className="mt-0.5 block text-xs text-slate-500">
+                    <span className="mt-0.5 block text-xs text-wood-500">
                       {aluno.email} · mat. {aluno.matricula}
                     </span>
                   </button>
@@ -352,11 +350,11 @@ export default function DashboardPage() {
         </section>
 
         {/* Tarefas do aluno selecionado */}
-        <section className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="parchment h-fit rounded-2xl border border-wood-200 p-6 shadow-sm">
           {!selecionado && (
             <div className="flex h-full min-h-[240px] flex-col items-center justify-center text-center">
-              <p className="text-sm font-medium text-slate-500">Selecione um aluno</p>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="font-serif text-base text-wood-500">Selecione um aluno</p>
+              <p className="mt-1 text-xs text-wood-400">
                 Clique em um aluno à esquerda para ver as tarefas dele.
               </p>
             </div>
@@ -364,10 +362,12 @@ export default function DashboardPage() {
 
           {selecionado && (
             <>
-              <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-wood-100 pb-4">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">{selecionado.nome}</h2>
-                  <p className="text-sm text-slate-500">
+                  <h2 className="font-serif text-lg font-bold text-wood-900">
+                    {selecionado.nome}
+                  </h2>
+                  <p className="text-sm text-wood-500">
                     {selecionado.email} · matrícula {selecionado.matricula}
                   </p>
                 </div>
@@ -376,7 +376,7 @@ export default function DashboardPage() {
                     setMostrarFormTarefa((v) => !v);
                     setErroTarefa(null);
                   }}
-                  className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+                  className="rounded-lg bg-gradient-to-b from-wood-600 to-wood-800 px-3 py-1.5 text-xs font-semibold text-wood-50 transition hover:from-wood-500 hover:to-wood-700"
                 >
                   {mostrarFormTarefa ? "Cancelar" : "+ Nova tarefa"}
                 </button>
@@ -385,10 +385,10 @@ export default function DashboardPage() {
               {mostrarFormTarefa && (
                 <form
                   onSubmit={criarTarefa}
-                  className="mb-5 space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3"
+                  className="mb-5 space-y-2 rounded-xl border border-brass-300 bg-wood-50 p-3"
                 >
                   {erroTarefa && (
-                    <p className="rounded-lg bg-red-100 px-2 py-1 text-xs text-red-700">
+                    <p className="rounded-lg bg-red-100 px-2 py-1 text-xs text-red-800">
                       {erroTarefa}
                     </p>
                   )}
@@ -397,7 +397,7 @@ export default function DashboardPage() {
                     onChange={(e) => setNovaTarefa({ ...novaTarefa, titulo: e.target.value })}
                     placeholder="Título da tarefa"
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+                    className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
                   />
                   <input
                     value={novaTarefa.descricao}
@@ -405,18 +405,18 @@ export default function DashboardPage() {
                       setNovaTarefa({ ...novaTarefa, descricao: e.target.value })
                     }
                     placeholder="Descrição (opcional)"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+                    className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
                   />
                   <input
                     type="date"
                     value={novaTarefa.prazo}
                     onChange={(e) => setNovaTarefa({ ...novaTarefa, prazo: e.target.value })}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-sky-500"
+                    className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition focus:border-brass-500"
                   />
                   <button
                     type="submit"
                     disabled={salvandoTarefa}
-                    className="w-full rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
+                    className="w-full rounded-lg bg-gradient-to-b from-wood-600 to-wood-800 px-3 py-2 text-sm font-semibold text-wood-50 transition hover:from-wood-500 hover:to-wood-700 disabled:opacity-60"
                   >
                     {salvandoTarefa ? "Salvando..." : "Salvar tarefa"}
                   </button>
@@ -424,14 +424,12 @@ export default function DashboardPage() {
               )}
 
               {carregandoTarefas && (
-                <p className="py-6 text-center text-sm text-slate-400">
-                  Carregando tarefas...
-                </p>
+                <p className="py-6 text-center text-sm text-wood-400">Carregando tarefas...</p>
               )}
 
               {!carregandoTarefas && tarefas.length > 0 && (
                 <div className="mb-4 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-medium text-slate-500">Filtrar:</span>
+                  <span className="text-xs font-medium text-wood-500">Filtrar:</span>
                   {FILTROS.map((f) => {
                     const ativo = filtroStatus === f.valor;
                     const total =
@@ -444,8 +442,8 @@ export default function DashboardPage() {
                         onClick={() => setFiltroStatus(f.valor)}
                         className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                           ativo
-                            ? "bg-sky-600 text-white"
-                            : "border border-slate-300 text-slate-600 hover:bg-slate-50"
+                            ? "bg-gradient-to-b from-wood-600 to-wood-800 text-wood-50"
+                            : "border border-wood-300 text-wood-600 hover:bg-wood-50"
                         }`}
                       >
                         {f.rotulo} ({total})
@@ -456,13 +454,13 @@ export default function DashboardPage() {
               )}
 
               {!carregandoTarefas && tarefas.length === 0 && !mostrarFormTarefa && (
-                <p className="py-6 text-center text-sm text-slate-400">
+                <p className="py-6 text-center text-sm text-wood-400">
                   Este aluno não possui tarefas. Use &ldquo;+ Nova tarefa&rdquo;.
                 </p>
               )}
 
               {!carregandoTarefas && tarefas.length > 0 && tarefasFiltradas.length === 0 && (
-                <p className="py-6 text-center text-sm text-slate-400">
+                <p className="py-6 text-center text-sm text-wood-400">
                   Nenhuma tarefa com este status.
                 </p>
               )}
@@ -475,20 +473,20 @@ export default function DashboardPage() {
                     <li
                       key={tarefa.id}
                       className={`rounded-xl border px-4 py-3 ${
-                        completa ? "border-emerald-200 bg-emerald-50/40" : "border-slate-200"
+                        completa ? "border-brass-300 bg-brass-400/10" : "border-wood-200"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <span
                           className={`font-medium ${
-                            completa ? "text-slate-500 line-through" : "text-slate-900"
+                            completa ? "text-wood-400 line-through" : "text-wood-900"
                           }`}
                         >
                           {tarefa.titulo}
                         </span>
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           {tarefa.prazo && (
-                            <span className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                            <span className="whitespace-nowrap rounded-full bg-wood-100 px-2 py-0.5 text-xs text-wood-600">
                               prazo {formatarData(tarefa.prazo)}
                             </span>
                           )}
@@ -511,33 +509,35 @@ export default function DashboardPage() {
                         </div>
                       </div>
                       {tarefa.descricao && (
-                        <p className="mt-1 text-sm text-slate-600">{tarefa.descricao}</p>
+                        <p className="mt-1 text-sm text-wood-600">{tarefa.descricao}</p>
                       )}
 
                       <div className="mt-3">
                         <div className="mb-1 flex items-center justify-between text-xs">
-                          <span className="text-slate-500">Progresso do aluno</span>
-                          <span className="font-semibold text-slate-700">
+                          <span className="text-wood-500">Progresso do aluno</span>
+                          <span className="font-semibold text-wood-700">
                             {tarefa.progresso}%
                           </span>
                         </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-wood-100">
                           <div
-                            className="h-full rounded-full bg-sky-500"
+                            className="h-full rounded-full bg-gradient-to-r from-brass-400 to-brass-600"
                             style={{ width: `${tarefa.progresso}%` }}
                           />
                         </div>
                       </div>
 
                       {tarefa.duvida && (
-                        <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
-                          <p className="text-xs font-semibold text-sky-800">Dúvida do aluno</p>
-                          <p className="mt-0.5 text-sm text-sky-900">{tarefa.duvida}</p>
+                        <div className="mt-3 rounded-lg border border-brass-300 bg-brass-300/15 px-3 py-2">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-brass-600">
+                            Dúvida do aluno
+                          </p>
+                          <p className="mt-0.5 text-sm text-wood-800">{tarefa.duvida}</p>
                         </div>
                       )}
 
                       <div className="mt-3 flex items-center justify-between gap-3">
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-wood-400">
                           criada em {formatarData(tarefa.criadoEm)}
                         </p>
                         <button
@@ -547,7 +547,7 @@ export default function DashboardPage() {
                           disabled={salvando}
                           className={`rounded-lg px-3 py-1 text-xs font-semibold transition disabled:opacity-60 ${
                             completa
-                              ? "border border-slate-300 text-slate-600 hover:bg-slate-50"
+                              ? "border border-wood-300 text-wood-600 hover:bg-wood-50"
                               : "bg-emerald-600 text-white hover:bg-emerald-700"
                           }`}
                         >
@@ -579,9 +579,9 @@ function rotuloStatus(status: StatusTarefa): string {
 }
 
 function corStatus(status: StatusTarefa): string {
-  if (status === "COMPLETA") return "bg-emerald-100 text-emerald-700";
-  if (status === "EM_PROGRESSO") return "bg-amber-100 text-amber-700";
-  return "bg-slate-100 text-slate-600";
+  if (status === "COMPLETA") return "bg-emerald-100 text-emerald-800";
+  if (status === "EM_PROGRESSO") return "bg-amber-100 text-amber-800";
+  return "bg-wood-100 text-wood-700";
 }
 
 function rotuloDificuldade(dificuldade: Dificuldade): string {
@@ -591,9 +591,9 @@ function rotuloDificuldade(dificuldade: Dificuldade): string {
 }
 
 function corDificuldade(dificuldade: Dificuldade): string {
-  if (dificuldade === "DIFICIL") return "bg-rose-100 text-rose-700";
-  if (dificuldade === "MEDIA") return "bg-amber-100 text-amber-700";
-  return "bg-emerald-100 text-emerald-700";
+  if (dificuldade === "DIFICIL") return "bg-red-100 text-red-800";
+  if (dificuldade === "MEDIA") return "bg-amber-100 text-amber-800";
+  return "bg-emerald-100 text-emerald-800";
 }
 
 const FILTROS: { valor: "TODAS" | StatusTarefa; rotulo: string }[] = [
