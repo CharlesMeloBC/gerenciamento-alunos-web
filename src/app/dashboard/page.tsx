@@ -22,6 +22,7 @@ export default function DashboardPage() {
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [carregandoTarefas, setCarregandoTarefas] = useState(false);
   const [salvandoStatusId, setSalvandoStatusId] = useState<string | null>(null);
+  const [filtroStatus, setFiltroStatus] = useState<"TODAS" | StatusTarefa>("TODAS");
 
   // Formulário de novo aluno.
   const [mostrarFormAluno, setMostrarFormAluno] = useState(false);
@@ -97,6 +98,7 @@ export default function DashboardPage() {
     setMostrarFormTarefa(false);
     setNovaTarefa({ titulo: "", descricao: "", prazo: "" });
     setErroTarefa(null);
+    setFiltroStatus("TODAS");
     try {
       const { status, data } = await api<{ aluno: Aluno; tarefas: Tarefa[] }>(
         `/alunos/${aluno.id}/tarefas`,
@@ -190,6 +192,9 @@ export default function DashboardPage() {
       setSalvandoStatusId(null);
     }
   }
+
+  const tarefasFiltradas =
+    filtroStatus === "TODAS" ? tarefas : tarefas.filter((t) => t.status === filtroStatus);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -404,14 +409,46 @@ export default function DashboardPage() {
                 </p>
               )}
 
+              {!carregandoTarefas && tarefas.length > 0 && (
+                <div className="mb-4 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-slate-500">Filtrar:</span>
+                  {FILTROS.map((f) => {
+                    const ativo = filtroStatus === f.valor;
+                    const total =
+                      f.valor === "TODAS"
+                        ? tarefas.length
+                        : tarefas.filter((t) => t.status === f.valor).length;
+                    return (
+                      <button
+                        key={f.valor}
+                        onClick={() => setFiltroStatus(f.valor)}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                          ativo
+                            ? "bg-sky-600 text-white"
+                            : "border border-slate-300 text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        {f.rotulo} ({total})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {!carregandoTarefas && tarefas.length === 0 && !mostrarFormTarefa && (
                 <p className="py-6 text-center text-sm text-slate-400">
                   Este aluno não possui tarefas. Use &ldquo;+ Nova tarefa&rdquo;.
                 </p>
               )}
 
+              {!carregandoTarefas && tarefas.length > 0 && tarefasFiltradas.length === 0 && (
+                <p className="py-6 text-center text-sm text-slate-400">
+                  Nenhuma tarefa com este status.
+                </p>
+              )}
+
               <ul className="space-y-3">
-                {tarefas.map((tarefa) => {
+                {tarefasFiltradas.map((tarefa) => {
                   const completa = tarefa.status === "COMPLETA";
                   const salvando = salvandoStatusId === tarefa.id;
                   return (
@@ -488,3 +525,9 @@ function formatarData(iso: string): string {
 function rotuloStatus(status: StatusTarefa): string {
   return status === "COMPLETA" ? "Concluída" : "Em progresso";
 }
+
+const FILTROS: { valor: "TODAS" | StatusTarefa; rotulo: string }[] = [
+  { valor: "TODAS", rotulo: "Todas" },
+  { valor: "EM_PROGRESSO", rotulo: "Em progresso" },
+  { valor: "COMPLETA", rotulo: "Concluídas" },
+];
