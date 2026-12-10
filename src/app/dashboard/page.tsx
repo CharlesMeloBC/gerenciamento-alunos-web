@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   api,
@@ -205,8 +206,8 @@ export default function DashboardPage() {
     filtroStatus === "TODAS" ? tarefas : tarefas.filter((t) => t.status === filtroStatus);
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="wood-panel flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-wood-50 shadow-sm">
+    <div className="relative flex flex-1 flex-col overflow-hidden">
+      <header className="wood-panel relative z-10 flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-wood-50 shadow-sm">
         <div>
           <h1 className="font-serif text-lg font-bold text-wood-50">Painel de Alunos</h1>
           <p className="text-xs text-wood-200">
@@ -229,9 +230,23 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="grid flex-1 gap-6 p-6 lg:grid-cols-[minmax(280px,380px)_1fr]">
+      <main className="relative grid flex-1 gap-6 p-6 lg:grid-cols-[minmax(280px,380px)_1fr]">
+        {/* Violoncelo decorativo — marca do conservatório, à direita e ao fundo */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 right-0 z-0 hidden h-[82%] w-[46%] max-w-[640px] select-none lg:block"
+        >
+          <Image
+            src="/violoncelo.png"
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 46vw, 0px"
+            className="object-contain object-right-bottom opacity-[0.18]"
+          />
+        </div>
+
         {/* Lista de alunos */}
-        <section className="parchment h-fit rounded-2xl border border-wood-200 p-4 shadow-sm">
+        <section className="parchment relative z-10 h-fit rounded-2xl border border-wood-200 p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-wood-500">
               Alunos
@@ -350,7 +365,7 @@ export default function DashboardPage() {
         </section>
 
         {/* Tarefas do aluno selecionado */}
-        <section className="parchment h-fit rounded-2xl border border-wood-200 p-6 shadow-sm">
+        <section className="parchment relative z-10 h-fit rounded-2xl border border-wood-200 p-6 shadow-sm">
           {!selecionado && (
             <div className="flex h-full min-h-[240px] flex-col items-center justify-center text-center">
               <p className="font-serif text-base text-wood-500">Selecione um aluno</p>
