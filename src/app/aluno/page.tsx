@@ -114,7 +114,7 @@ export default function PortalAlunoPage() {
       <main className="flex-1 p-6">
         {aluno?.deveTrocarSenha ? (
           <TrocarSenha
-            obrigatorio
+            primeiroAcesso
             onConcluido={() =>
               setAluno((atual) => (atual ? { ...atual, deveTrocarSenha: false } : atual))
             }
@@ -198,11 +198,11 @@ export default function PortalAlunoPage() {
 }
 
 function TrocarSenha({
-  obrigatorio = false,
+  primeiroAcesso = false,
   onConcluido,
   onCancelar,
 }: {
-  obrigatorio?: boolean;
+  primeiroAcesso?: boolean;
   onConcluido: () => void;
   onCancelar?: () => void;
 }) {
@@ -227,10 +227,11 @@ function TrocarSenha({
 
     setSalvando(true);
     try {
-      const { status, data } = await api<{ mensagem?: string } & ApiErro>("/portal/senha", {
+      // No primeiro acesso não há senha atual a informar; nas trocas voluntárias, sim.
+      const { status, data } = await api<{ ok?: boolean } & ApiErro>("/portal/senha", {
         method: "PATCH",
         auth: true,
-        body: { senhaAtual, novaSenha },
+        body: primeiroAcesso ? { novaSenha } : { senhaAtual, novaSenha },
       });
       if (status === 200) {
         onConcluido();
@@ -247,10 +248,10 @@ function TrocarSenha({
   return (
     <section className="parchment mx-auto w-full max-w-md rounded-2xl border border-wood-200 p-6 shadow-sm">
       <h2 className="font-serif text-base font-semibold text-wood-900">
-        {obrigatorio ? "Defina sua nova senha" : "Trocar senha"}
+        {primeiroAcesso ? "Defina sua nova senha" : "Trocar senha"}
       </h2>
       <p className="mt-1 text-xs text-wood-500">
-        {obrigatorio
+        {primeiroAcesso
           ? "Você entrou com a senha temporária enviada por e-mail. Por segurança, defina uma nova senha para continuar."
           : "Informe a senha atual e escolha uma nova senha."}
       </p>
@@ -260,16 +261,20 @@ function TrocarSenha({
           <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{erro}</p>
         )}
 
-        <Campo
-          rotulo="Senha atual"
-          tipo="password"
-          valor={senhaAtual}
-          onMudar={setSenhaAtual}
-          placeholder="a senha que você recebeu por e-mail"
-        />
+        {!primeiroAcesso && (
+          <Campo
+            rotulo="Senha atual"
+            tipo="password"
+            autoComplete="current-password"
+            valor={senhaAtual}
+            onMudar={setSenhaAtual}
+            placeholder="a senha atual"
+          />
+        )}
         <Campo
           rotulo="Nova senha"
           tipo="password"
+          autoComplete="new-password"
           valor={novaSenha}
           onMudar={setNovaSenha}
           placeholder="mínimo 6 caracteres"
@@ -277,6 +282,7 @@ function TrocarSenha({
         <Campo
           rotulo="Confirmar nova senha"
           tipo="password"
+          autoComplete="new-password"
           valor={confirmacao}
           onMudar={setConfirmacao}
           placeholder="repita a nova senha"
@@ -290,7 +296,7 @@ function TrocarSenha({
           >
             {salvando ? "Salvando..." : "Salvar nova senha"}
           </button>
-          {!obrigatorio && onCancelar && (
+          {!primeiroAcesso && onCancelar && (
             <button
               type="button"
               onClick={onCancelar}
@@ -310,12 +316,14 @@ function Campo({
   valor,
   onMudar,
   tipo = "text",
+  autoComplete,
   placeholder,
 }: {
   rotulo: string;
   valor: string;
   onMudar: (valor: string) => void;
   tipo?: string;
+  autoComplete?: string;
   placeholder?: string;
 }) {
   return (
@@ -325,6 +333,7 @@ function Campo({
         type={tipo}
         value={valor}
         onChange={(e) => onMudar(e.target.value)}
+        autoComplete={autoComplete}
         placeholder={placeholder}
         required
         className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-2 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
