@@ -44,6 +44,16 @@ export default function DashboardPage() {
   const [salvandoTarefa, setSalvandoTarefa] = useState(false);
   const [erroTarefa, setErroTarefa] = useState<string | null>(null);
 
+  // Edição de uma tarefa existente (título, descrição, prazo).
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [edicao, setEdicao] = useState({ titulo: "", descricao: "", prazo: "" });
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
+  const [erroEdicao, setErroEdicao] = useState<string | null>(null);
+
+  // Exclusão de tarefa.
+  const [excluindoId, setExcluindoId] = useState<string | null>(null);
+  const [erroAcao, setErroAcao] = useState<string | null>(null);
+
   const sair = useCallback(() => {
     clearToken();
     router.replace("/login");
@@ -107,6 +117,9 @@ export default function DashboardPage() {
     setNovaTarefa({ titulo: "", descricao: "", prazo: "" });
     setErroTarefa(null);
     setFiltroStatus("TODAS");
+    setEditandoId(null);
+    setErroEdicao(null);
+    setErroAcao(null);
     try {
       const { status, data } = await api<{ aluno: Aluno; tarefas: Tarefa[] }>(
         `/alunos/${aluno.id}/tarefas`,
@@ -199,6 +212,76 @@ export default function DashboardPage() {
       }
     } finally {
       setSalvandoStatusId(null);
+    }
+  }
+
+  function iniciarEdicao(tarefa: Tarefa) {
+    setEditandoId(tarefa.id);
+    setEdicao({
+      titulo: tarefa.titulo,
+      descricao: tarefa.descricao ?? "",
+      prazo: tarefa.prazo ? tarefa.prazo.slice(0, 10) : "",
+    });
+    setErroEdicao(null);
+    setErroAcao(null);
+  }
+
+  function cancelarEdicao() {
+    setEditandoId(null);
+    setErroEdicao(null);
+  }
+
+  async function salvarEdicao(e: React.FormEvent, tarefa: Tarefa) {
+    e.preventDefault();
+    setSalvandoEdicao(true);
+    setErroEdicao(null);
+    try {
+      const { status, data } = await api<Tarefa & ApiErro>(`/tarefas/${tarefa.id}`, {
+        method: "PATCH",
+        auth: true,
+        body: {
+          titulo: edicao.titulo.trim(),
+          descricao: edicao.descricao.trim() || null,
+          prazo: edicao.prazo || null,
+        },
+      });
+      if (status === 200) {
+        setTarefas((prev) => prev.map((t) => (t.id === tarefa.id ? data : t)));
+        setEditandoId(null);
+        return;
+      }
+      setErroEdicao(data.erro ?? "Não foi possível salvar as alterações.");
+    } catch {
+      setErroEdicao("Falha de conexão com o servidor. Tente novamente.");
+    } finally {
+      setSalvandoEdicao(false);
+    }
+  }
+
+  async function excluirTarefa(tarefa: Tarefa) {
+    if (
+      !window.confirm(`Excluir a tarefa "${tarefa.titulo}"? Esta ação não pode ser desfeita.`)
+    ) {
+      return;
+    }
+    setExcluindoId(tarefa.id);
+    setErroAcao(null);
+    try {
+      const { status } = await api<unknown>(`/tarefas/${tarefa.id}`, {
+        method: "DELETE",
+        auth: true,
+      });
+      if (status === 204 || status === 200) {
+        setTarefas((prev) => prev.filter((t) => t.id !== tarefa.id));
+        if (editandoId === tarefa.id) setEditandoId(null);
+        carregarSilencioso();
+        return;
+      }
+      setErroAcao("Não foi possível excluir a tarefa.");
+    } catch {
+      setErroAcao("Falha de conexão com o servidor. Tente novamente.");
+    } finally {
+      setExcluindoId(null);
     }
   }
 
@@ -480,6 +563,12 @@ export default function DashboardPage() {
                 </p>
               )}
 
+              {erroAcao && (
+                <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+                  {erroAcao}
+                </p>
+              )}
+
               <ul className="space-y-3">
                 {tarefasFiltradas.map((tarefa) => {
                   const completa = tarefa.status === "COMPLETA";
@@ -491,84 +580,146 @@ export default function DashboardPage() {
                         completa ? "border-brass-300 bg-brass-400/10" : "border-wood-200"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <span
-                          className={`font-medium ${
-                            completa ? "text-wood-400 line-through" : "text-wood-900"
-                          }`}
-                        >
-                          {tarefa.titulo}
-                        </span>
-                        <div className="flex flex-wrap items-center justify-end gap-2">
-                          {tarefa.prazo && (
-                            <span className="whitespace-nowrap rounded-full bg-wood-100 px-2 py-0.5 text-xs text-wood-600">
-                              prazo {formatarData(tarefa.prazo)}
-                            </span>
+                      {editandoId === tarefa.id ? (
+                        <form onSubmit={(e) => salvarEdicao(e, tarefa)} className="space-y-2">
+                          {erroEdicao && (
+                            <p className="rounded-lg bg-red-100 px-2 py-1 text-xs text-red-800">
+                              {erroEdicao}
+                            </p>
                           )}
-                          {tarefa.dificuldade && (
-                            <span
-                              className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${corDificuldade(
-                                tarefa.dificuldade,
-                              )}`}
-                            >
-                              {rotuloDificuldade(tarefa.dificuldade)}
-                            </span>
-                          )}
-                          <span
-                            className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${corStatus(
-                              tarefa.status,
-                            )}`}
-                          >
-                            {rotuloStatus(tarefa.status)}
-                          </span>
-                        </div>
-                      </div>
-                      {tarefa.descricao && (
-                        <p className="mt-1 text-sm text-wood-600">{tarefa.descricao}</p>
-                      )}
-
-                      <div className="mt-3">
-                        <div className="mb-1 flex items-center justify-between text-xs">
-                          <span className="text-wood-500">Progresso do aluno</span>
-                          <span className="font-semibold text-wood-700">
-                            {tarefa.progresso}%
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-wood-100">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-brass-400 to-brass-600"
-                            style={{ width: `${tarefa.progresso}%` }}
+                          <input
+                            value={edicao.titulo}
+                            onChange={(e) => setEdicao({ ...edicao, titulo: e.target.value })}
+                            placeholder="Título da tarefa"
+                            required
+                            className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
                           />
-                        </div>
-                      </div>
+                          <input
+                            value={edicao.descricao}
+                            onChange={(e) => setEdicao({ ...edicao, descricao: e.target.value })}
+                            placeholder="Descrição (opcional)"
+                            className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
+                          />
+                          <input
+                            type="date"
+                            value={edicao.prazo}
+                            onChange={(e) => setEdicao({ ...edicao, prazo: e.target.value })}
+                            className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition focus:border-brass-500"
+                          />
+                          <div className="flex gap-2">
+                            <button
+                              type="submit"
+                              disabled={salvandoEdicao}
+                              className="rounded-lg bg-gradient-to-b from-wood-600 to-wood-800 px-3 py-1.5 text-xs font-semibold text-wood-50 transition hover:from-wood-500 hover:to-wood-700 disabled:opacity-60"
+                            >
+                              {salvandoEdicao ? "Salvando..." : "Salvar"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelarEdicao}
+                              className="rounded-lg border border-wood-300 px-3 py-1.5 text-xs font-semibold text-wood-600 transition hover:bg-wood-50"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <>
+                          <div className="flex items-start justify-between gap-3">
+                            <span
+                              className={`font-medium ${
+                                completa ? "text-wood-400 line-through" : "text-wood-900"
+                              }`}
+                            >
+                              {tarefa.titulo}
+                            </span>
+                            <div className="flex flex-wrap items-center justify-end gap-2">
+                              {tarefa.prazo && (
+                                <span className="whitespace-nowrap rounded-full bg-wood-100 px-2 py-0.5 text-xs text-wood-600">
+                                  prazo {formatarData(tarefa.prazo)}
+                                </span>
+                              )}
+                              {tarefa.dificuldade && (
+                                <span
+                                  className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${corDificuldade(
+                                    tarefa.dificuldade,
+                                  )}`}
+                                >
+                                  {rotuloDificuldade(tarefa.dificuldade)}
+                                </span>
+                              )}
+                              <span
+                                className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${corStatus(
+                                  tarefa.status,
+                                )}`}
+                              >
+                                {rotuloStatus(tarefa.status)}
+                              </span>
+                            </div>
+                          </div>
+                          {tarefa.descricao && (
+                            <p className="mt-1 text-sm text-wood-600">{tarefa.descricao}</p>
+                          )}
 
-                      {tarefa.duvida && (
-                        <div className="mt-3 rounded-lg border border-brass-300 bg-brass-300/15 px-3 py-2">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-brass-600">
-                            Dúvida do aluno
-                          </p>
-                          <p className="mt-0.5 text-sm text-wood-800">{tarefa.duvida}</p>
-                        </div>
+                          <div className="mt-3">
+                            <div className="mb-1 flex items-center justify-between text-xs">
+                              <span className="text-wood-500">Progresso do aluno</span>
+                              <span className="font-semibold text-wood-700">
+                                {tarefa.progresso}%
+                              </span>
+                            </div>
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-wood-100">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-brass-400 to-brass-600"
+                                style={{ width: `${tarefa.progresso}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          {tarefa.duvida && (
+                            <div className="mt-3 rounded-lg border border-brass-300 bg-brass-300/15 px-3 py-2">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-brass-600">
+                                Dúvida do aluno
+                              </p>
+                              <p className="mt-0.5 text-sm text-wood-800">{tarefa.duvida}</p>
+                            </div>
+                          )}
+
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-xs text-wood-400">
+                              criada em {formatarData(tarefa.criadoEm)}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => iniciarEdicao(tarefa)}
+                                className="rounded-lg border border-wood-300 px-3 py-1 text-xs font-semibold text-wood-600 transition hover:bg-wood-50"
+                              >
+                                Editar
+                              </button>
+                              <button
+                                onClick={() => excluirTarefa(tarefa)}
+                                disabled={excluindoId === tarefa.id}
+                                className="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                              >
+                                {excluindoId === tarefa.id ? "Excluindo..." : "Excluir"}
+                              </button>
+                              <button
+                                onClick={() =>
+                                  alterarStatus(tarefa, completa ? "EM_PROGRESSO" : "COMPLETA")
+                                }
+                                disabled={salvando}
+                                className={`rounded-lg px-3 py-1 text-xs font-semibold transition disabled:opacity-60 ${
+                                  completa
+                                    ? "border border-wood-300 text-wood-600 hover:bg-wood-50"
+                                    : "bg-emerald-600 text-white hover:bg-emerald-700"
+                                }`}
+                              >
+                                {salvando ? "Salvando..." : completa ? "Reabrir" : "Concluir"}
+                              </button>
+                            </div>
+                          </div>
+                        </>
                       )}
-
-                      <div className="mt-3 flex items-center justify-between gap-3">
-                        <p className="text-xs text-wood-400">
-                          criada em {formatarData(tarefa.criadoEm)}
-                        </p>
-                        <button
-                          onClick={() =>
-                            alterarStatus(tarefa, completa ? "EM_PROGRESSO" : "COMPLETA")
-                          }
-                          disabled={salvando}
-                          className={`rounded-lg px-3 py-1 text-xs font-semibold transition disabled:opacity-60 ${
-                            completa
-                              ? "border border-wood-300 text-wood-600 hover:bg-wood-50"
-                              : "bg-emerald-600 text-white hover:bg-emerald-700"
-                          }`}
-                        >
-                          {salvando ? "Salvando..." : completa ? "Reabrir" : "Concluir"}
-                        </button>
-                      </div>
                     </li>
                   );
                 })}
