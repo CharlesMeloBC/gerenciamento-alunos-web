@@ -32,7 +32,6 @@ export default function DashboardPage() {
   const [novoAluno, setNovoAluno] = useState({
     nome: "",
     email: "",
-    senha: "",
     matricula: "",
   });
   const [salvandoAluno, setSalvandoAluno] = useState(false);
@@ -144,13 +143,12 @@ export default function DashboardPage() {
         body: {
           nome: novoAluno.nome.trim(),
           email: novoAluno.email.trim(),
-          senha: novoAluno.senha,
           matricula: novoAluno.matricula.trim(),
         },
       });
 
       if (status === 201) {
-        setNovoAluno({ nome: "", email: "", senha: "", matricula: "" });
+        setNovoAluno({ nome: "", email: "", matricula: "" });
         setMostrarFormAluno(false);
         carregarSilencioso();
         setSelecionado(data);
@@ -377,17 +375,9 @@ export default function DashboardPage() {
                 required
                 className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
               />
-              <input
-                type="password"
-                value={novoAluno.senha}
-                onChange={(e) => setNovoAluno({ ...novoAluno, senha: e.target.value })}
-                placeholder="Senha de acesso do aluno (mín. 6)"
-                required
-                minLength={6}
-                className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-1.5 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
-              />
               <p className="text-xs text-wood-500">
-                O aluno usará o email e esta senha para entrar no portal.
+                A senha é gerada automaticamente e enviada para o e-mail do aluno. No
+                primeiro acesso ele define uma nova senha.
               </p>
               <button
                 type="submit"

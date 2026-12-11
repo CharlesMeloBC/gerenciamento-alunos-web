@@ -19,6 +19,7 @@ export interface Aluno {
   nome: string;
   email: string;
   matricula: string;
+  deveTrocarSenha?: boolean;
   criadoEm: string;
   _count?: { tarefas: number };
 }

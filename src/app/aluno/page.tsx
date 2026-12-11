@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   api,
@@ -21,6 +21,7 @@ export default function PortalAlunoPage() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<"TODAS" | StatusTarefa>("TODAS");
+  const [trocandoSenha, setTrocandoSenha] = useState(false);
 
   const sair = useCallback(() => {
     clearToken();
@@ -92,74 +93,243 @@ export default function PortalAlunoPage() {
             {aluno ? `${aluno.nome} · mat. ${aluno.matricula}` : "Portal do aluno"}
           </p>
         </div>
-        <button
-          onClick={sair}
-          className="rounded-lg bg-brass-500 px-3 py-2 text-sm font-semibold text-wood-900 transition hover:bg-brass-400"
-        >
-          Sair
-        </button>
+        <div className="flex items-center gap-2">
+          {aluno && !aluno.deveTrocarSenha && (
+            <button
+              onClick={() => setTrocandoSenha(true)}
+              className="rounded-lg border border-wood-300/60 px-3 py-2 text-sm font-medium text-wood-100 transition hover:bg-white/10"
+            >
+              Trocar senha
+            </button>
+          )}
+          <button
+            onClick={sair}
+            className="rounded-lg bg-brass-500 px-3 py-2 text-sm font-semibold text-wood-900 transition hover:bg-brass-400"
+          >
+            Sair
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 p-6">
-        {carregando && (
-          <div className="py-10 text-center text-sm text-wood-400">
-            Carregando suas tarefas...
-            <span className="mt-1 block text-xs">
-              (a primeira requisição pode demorar — servidor gratuito)
-            </span>
-          </div>
-        )}
-
-        {!carregando && erro && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{erro}</p>
-        )}
-
-        {!carregando && !erro && (
+        {aluno?.deveTrocarSenha ? (
+          <TrocarSenha
+            obrigatorio
+            onConcluido={() =>
+              setAluno((atual) => (atual ? { ...atual, deveTrocarSenha: false } : atual))
+            }
+          />
+        ) : (
           <>
-            <div className="mb-5 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-wood-500">Filtrar:</span>
-              {FILTROS.map((f) => {
-                const total =
-                  f.valor === "TODAS"
-                    ? tarefas.length
-                    : tarefas.filter((t) => t.status === f.valor).length;
-                return (
-                  <button
-                    key={f.valor}
-                    onClick={() => setFiltro(f.valor)}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                      filtro === f.valor
-                        ? "bg-gradient-to-b from-wood-600 to-wood-800 text-wood-50"
-                        : "border border-wood-300 text-wood-600 hover:bg-wood-50"
-                    }`}
-                  >
-                    {f.rotulo} ({total})
-                  </button>
-                );
-              })}
-            </div>
-
-            {tarefas.length === 0 && (
-              <p className="parchment rounded-2xl border border-wood-200 py-10 text-center text-sm text-wood-400">
-                Você ainda não tem tarefas. Assim que o professor criar, elas aparecem aqui.
-              </p>
+            {carregando && (
+              <div className="py-10 text-center text-sm text-wood-400">
+                Carregando suas tarefas...
+                <span className="mt-1 block text-xs">
+                  (a primeira requisição pode demorar — servidor gratuito)
+                </span>
+              </div>
             )}
 
-            {tarefas.length > 0 && tarefasFiltradas.length === 0 && (
-              <p className="parchment rounded-2xl border border-wood-200 py-10 text-center text-sm text-wood-400">
-                Nenhuma tarefa com este status.
-              </p>
+            {!carregando && erro && (
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{erro}</p>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
-              {tarefasFiltradas.map((tarefa) => (
-                <CartaoTarefa key={tarefa.id} tarefa={tarefa} onSalvar={salvarTarefa} />
-              ))}
-            </div>
+            {!carregando && !erro && (
+              <>
+                <div className="mb-5 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-wood-500">Filtrar:</span>
+                  {FILTROS.map((f) => {
+                    const total =
+                      f.valor === "TODAS"
+                        ? tarefas.length
+                        : tarefas.filter((t) => t.status === f.valor).length;
+                    return (
+                      <button
+                        key={f.valor}
+                        onClick={() => setFiltro(f.valor)}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                          filtro === f.valor
+                            ? "bg-gradient-to-b from-wood-600 to-wood-800 text-wood-50"
+                            : "border border-wood-300 text-wood-600 hover:bg-wood-50"
+                        }`}
+                      >
+                        {f.rotulo} ({total})
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {tarefas.length === 0 && (
+                  <p className="parchment rounded-2xl border border-wood-200 py-10 text-center text-sm text-wood-400">
+                    Você ainda não tem tarefas. Assim que o professor criar, elas aparecem
+                    aqui.
+                  </p>
+                )}
+
+                {tarefas.length > 0 && tarefasFiltradas.length === 0 && (
+                  <p className="parchment rounded-2xl border border-wood-200 py-10 text-center text-sm text-wood-400">
+                    Nenhuma tarefa com este status.
+                  </p>
+                )}
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  {tarefasFiltradas.map((tarefa) => (
+                    <CartaoTarefa key={tarefa.id} tarefa={tarefa} onSalvar={salvarTarefa} />
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
       </main>
+
+      {trocandoSenha && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-wood-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md">
+            <TrocarSenha
+              onConcluido={() => setTrocandoSenha(false)}
+              onCancelar={() => setTrocandoSenha(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function TrocarSenha({
+  obrigatorio = false,
+  onConcluido,
+  onCancelar,
+}: {
+  obrigatorio?: boolean;
+  onConcluido: () => void;
+  onCancelar?: () => void;
+}) {
+  const [senhaAtual, setSenhaAtual] = useState("");
+  const [novaSenha, setNovaSenha] = useState("");
+  const [confirmacao, setConfirmacao] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault();
+    setErro(null);
+
+    if (novaSenha.length < 6) {
+      setErro("A nova senha deve ter no mínimo 6 caracteres.");
+      return;
+    }
+    if (novaSenha !== confirmacao) {
+      setErro("A confirmação não confere com a nova senha.");
+      return;
+    }
+
+    setSalvando(true);
+    try {
+      const { status, data } = await api<{ mensagem?: string } & ApiErro>("/portal/senha", {
+        method: "PATCH",
+        auth: true,
+        body: { senhaAtual, novaSenha },
+      });
+      if (status === 200) {
+        onConcluido();
+        return;
+      }
+      setErro(data.erro ?? "Não foi possível alterar a senha.");
+    } catch {
+      setErro("Falha de conexão com o servidor. Tente novamente.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <section className="parchment mx-auto w-full max-w-md rounded-2xl border border-wood-200 p-6 shadow-sm">
+      <h2 className="font-serif text-base font-semibold text-wood-900">
+        {obrigatorio ? "Defina sua nova senha" : "Trocar senha"}
+      </h2>
+      <p className="mt-1 text-xs text-wood-500">
+        {obrigatorio
+          ? "Você entrou com a senha temporária enviada por e-mail. Por segurança, defina uma nova senha para continuar."
+          : "Informe a senha atual e escolha uma nova senha."}
+      </p>
+
+      <form onSubmit={enviar} className="mt-4 space-y-3">
+        {erro && (
+          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{erro}</p>
+        )}
+
+        <Campo
+          rotulo="Senha atual"
+          tipo="password"
+          valor={senhaAtual}
+          onMudar={setSenhaAtual}
+          placeholder="a senha que você recebeu por e-mail"
+        />
+        <Campo
+          rotulo="Nova senha"
+          tipo="password"
+          valor={novaSenha}
+          onMudar={setNovaSenha}
+          placeholder="mínimo 6 caracteres"
+        />
+        <Campo
+          rotulo="Confirmar nova senha"
+          tipo="password"
+          valor={confirmacao}
+          onMudar={setConfirmacao}
+          placeholder="repita a nova senha"
+        />
+
+        <div className="flex gap-2 pt-1">
+          <button
+            type="submit"
+            disabled={salvando}
+            className="flex-1 rounded-lg bg-gradient-to-b from-wood-600 to-wood-800 px-4 py-2 text-sm font-semibold text-wood-50 transition hover:from-wood-500 hover:to-wood-700 disabled:opacity-60"
+          >
+            {salvando ? "Salvando..." : "Salvar nova senha"}
+          </button>
+          {!obrigatorio && onCancelar && (
+            <button
+              type="button"
+              onClick={onCancelar}
+              className="rounded-lg border border-wood-300 px-4 py-2 text-sm font-semibold text-wood-600 transition hover:bg-wood-50"
+            >
+              Cancelar
+            </button>
+          )}
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function Campo({
+  rotulo,
+  valor,
+  onMudar,
+  tipo = "text",
+  placeholder,
+}: {
+  rotulo: string;
+  valor: string;
+  onMudar: (valor: string) => void;
+  tipo?: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium text-wood-600">{rotulo}</span>
+      <input
+        type={tipo}
+        value={valor}
+        onChange={(e) => onMudar(e.target.value)}
+        placeholder={placeholder}
+        required
+        className="w-full rounded-lg border border-wood-300 bg-white/80 px-3 py-2 text-sm text-wood-900 outline-none transition placeholder:text-wood-400 focus:border-brass-500"
+      />
+    </label>
   );
 }
 

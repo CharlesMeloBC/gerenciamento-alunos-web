@@ -340,7 +340,8 @@ export default function LoginPage() {
 
             {papel === "ALUNO" && (
               <p className="mt-4 text-center text-xs text-wood-400">
-                O acesso do aluno é criado pelo professor (email e senha).
+                O acesso do aluno é criado pelo professor. A senha chega por e-mail e
+                deve ser trocada no primeiro acesso.
               </p>
             )}
           </div>
