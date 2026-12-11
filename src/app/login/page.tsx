@@ -61,7 +61,8 @@ export default function LoginPage() {
       if (papel === "ALUNO") {
         const { status, data } = await api<{ token: string } & ApiErro>("/login/aluno", {
           method: "POST",
-          body: { email: email.trim(), senha },
+          // A senha vem do e-mail; o trim remove espaços colados acidentalmente na cópia.
+          body: { email: email.trim(), senha: senha.trim() },
         });
         if (status === 200 && data.token) {
           salvarSessao(data.token, "ALUNO");
@@ -74,7 +75,7 @@ export default function LoginPage() {
 
       const { status, data } = await api<{ token: string; professor: Professor } & ApiErro>(
         "/login",
-        { method: "POST", body: { email: email.trim(), senha } },
+        { method: "POST", body: { email: email.trim(), senha: senha.trim() } },
       );
 
       if (status === 200 && data.token) {
